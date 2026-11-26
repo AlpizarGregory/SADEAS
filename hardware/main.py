@@ -1,7 +1,9 @@
 import time
+import subprocess
 
 from video_capture import record_video, hardware_verification
-from gpio_controller import notify_failure_or_waiting, button, notify_start_recording
+from gpio_controller import notify_failure_or_waiting, button, notify_start_recording, stop_event
+from constants import SHUTDOWN_COMMAND
 
 def main():
     print("SADEAS video capture started.")
@@ -19,13 +21,19 @@ def main():
 
     notify_start_recording()
     try:
-        while True:
-            record_video()
+        while not stop_event.is_set():
+            recording_completed = record_video()
+
+            if not recording_completed:
+                break
+
             time.sleep(1)
 
     except KeyboardInterrupt:
         notify_failure_or_waiting()
         print("\nSADEAS video capture stopped.")
+
+    subprocess.run(SHUTDOWN_COMMAND, check=False)
 
 if __name__ == "__main__":
     main()
